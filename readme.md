@@ -161,3 +161,15 @@ The mini-extension:
 2. The image zooming feature included with WooCommerce is not compatible with the swapping/compositing techniques introduced by the mini-extension. When a Composite Product includes Scenarios with the **Overlay Image** Scenario Action, the image zooming feature of the Composite Product is disabled.
 
 
+
+### ZIP files for automated tests
+
+The tests of Composite Products can install the real add-on from the releases of this repository, so they do not depend on WordPress.org. The files are for testing only and contain exactly what merchants received. No sign-in is needed to download them. Version 1.0.0 was available on GitHub only, so its ZIP is built from the tag.
+
+| Version | ZIP | SHA-256 |
+| --- | --- | --- |
+| 2.0.3 | [composite-products-conditional-images-for-woocommerce.2.0.3.zip](https://github.com/woocommerce/woocommerce-composite-products-conditional-images/releases/download/2.0.3/composite-products-conditional-images-for-woocommerce.2.0.3.zip) | `d726536cacc21c4a66d955e0546b89446994af3d87bcfcc8352941c6b4a4e510` |
+| 2.0.2 | [composite-products-conditional-images-for-woocommerce.2.0.2.zip](https://github.com/woocommerce/woocommerce-composite-products-conditional-images/releases/download/2.0.2/composite-products-conditional-images-for-woocommerce.2.0.2.zip) | `8de5188f0401f39e05586a80a3de6bb6eee44211766fb01d976997ffc5867823` |
+| 1.0.0 | [woocommerce-composite-products-conditional-images.1.0.0.zip](https://github.com/woocommerce/woocommerce-composite-products-conditional-images/releases/download/1.0.0/woocommerce-composite-products-conditional-images.1.0.0.zip) | `f1c0f3b5326600db476ad85fb9f8389e444e69a55aa2a669dc50a513a3aed212` |
+
+In a test job, download the file with `curl -fsSL -O <link>` and compare its checksum before you install it.

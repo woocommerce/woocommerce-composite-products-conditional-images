@@ -3,7 +3,7 @@
 * Plugin Name: Composite Products - Conditional Images
 * Plugin URI: https://docs.woocommerce.com/document/composite-products/composite-products-extensions/#cp-ci
 * Description: Free mini-extension for WooCommerce Composite Products that allows you to create dynamic, multi-layer Composite Product images that respond to option changes.
-* Version: 2.0.3
+* Version: 2.1.0
 * Author: WooCommerce
 * Author URI: https://woocommerce.com/
 *
@@ -11,10 +11,10 @@
 * Domain Path: /languages/
 *
 * Requires at least: 6.2
-* Tested up to: 7.0
+* Tested up to: 7.2
 *
 * WC requires at least: 8.2
-* WC tested up to: 10.9
+* WC tested up to: 11.4
 *
 * Copyright: © 2017-2024 WooCommerce.
 * License: GNU General Public License v3.0
@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Main plugin class.
  *
  * @class    WC_CP_Conditional_Images
- * @version  2.0.3
+ * @version  2.1.0
  */
 class WC_CP_Conditional_Images {
 
@@ -39,7 +39,7 @@ class WC_CP_Conditional_Images {
 	 *
 	 * @var string
 	 */
-	public static $version = '2.0.3';
+	public static $version = '2.1.0';
 
 	/**
 	 * Min required CP version.
@@ -47,6 +47,13 @@ class WC_CP_Conditional_Images {
 	 * @var string
 	 */
 	public static $req_cp_version = '10.0';
+
+	/**
+	 * First Composite Products version with this feature built in.
+	 *
+	 * @var string
+	 */
+	public static $merged_cp_version = '11.8.0';
 
 	/**
 	 * CP URL.
@@ -78,6 +85,9 @@ class WC_CP_Conditional_Images {
 	 */
 	public static function init() {
 		add_action( 'plugins_loaded', array( __CLASS__, 'load_plugin' ) );
+
+		// Declare HPOS compatibility here: newer versions of Composite Products unhook the callback above.
+		add_action( 'before_woocommerce_init', array( __CLASS__, 'declare_hpos_compatibility' ) );
 	}
 
 	/**
@@ -90,8 +100,14 @@ class WC_CP_Conditional_Images {
 			return false;
 		}
 
-		// Declare HPOS compatibility.
-		add_action( 'before_woocommerce_init', array( __CLASS__, 'declare_hpos_compatibility' ) );
+		// Overlay images are built into Composite Products from this version on, so there is nothing to do here.
+		if ( version_compare( WC_CP()->version, self::$merged_cp_version ) >= 0 ) {
+			return false;
+		}
+
+		// Tell stores with an older Composite Products that this is the last planned release.
+		add_action( 'admin_notices', array( __CLASS__, 'retirement_notice' ) );
+		add_action( 'wp_ajax_wc_cp_conditional_images_dismiss_retirement_notice', array( __CLASS__, 'dismiss_retirement_notice' ) );
 
 		// Localization.
 		add_action( 'init', array( __CLASS__, 'localize_plugin' ) );
@@ -129,6 +145,53 @@ class WC_CP_Conditional_Images {
 	 */
 	public static function localize_plugin() {
 		load_plugin_textdomain( 'woocommerce-composite-products-conditional-images', false, dirname( plugin_basename( __FILE__ ) ) . '/languages/' );
+	}
+
+	/**
+	 * Tell stores with an older Composite Products that this is the last planned release.
+	 *
+	 * @since 2.1.0
+	 *
+	 * @return void
+	 */
+	public static function retirement_notice() {
+
+		$screen = get_current_screen();
+
+		if ( ! $screen || ! in_array( $screen->id, array( 'plugins', 'edit-product', 'product' ), true ) || ! current_user_can( 'activate_plugins' ) || get_option( 'wc_cp_conditional_images_retirement_notice_dismissed' ) ) {
+			return;
+		}
+
+		/* translators: 1: version of Composite Products, 2: URL of the documentation */
+		$notice = sprintf( __( '<strong>Overlay images</strong> are built into <strong>Composite Products %1$s</strong> and newer. The <strong>Composite Products - Conditional Images</strong> plugin keeps working with your current version, but this is its last planned release. Its WordPress.org listing closes in February 2027. Keep it active until you run Composite Products %1$s or newer and have checked that the feature works there. Then you can remove it. <a href="%2$s" target="_blank">Learn more</a>', 'woocommerce-composite-products-conditional-images' ), self::$merged_cp_version, 'https://woocommerce.com/document/composite-products/composite-products-extensions/#cp-ci' );
+
+		echo '<div id="wc_cp_conditional_images_retirement_notice" class="notice notice-info is-dismissible"><p>' . wp_kses_post( $notice ) . '</p></div>';
+
+		wp_print_inline_script_tag(
+			sprintf(
+				'jQuery( function( $ ) { $( "#wc_cp_conditional_images_retirement_notice" ).on( "click", ".notice-dismiss", function() { $.post( ajaxurl, { action: "wc_cp_conditional_images_dismiss_retirement_notice", security: "%s" } ); } ); } );',
+				esc_js( wp_create_nonce( 'wc_cp_conditional_images_dismiss_retirement_notice' ) )
+			)
+		);
+	}
+
+	/**
+	 * Keep the retirement notice hidden on this site.
+	 *
+	 * @since 2.1.0
+	 *
+	 * @return void
+	 */
+	public static function dismiss_retirement_notice() {
+
+		check_ajax_referer( 'wc_cp_conditional_images_dismiss_retirement_notice', 'security' );
+
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			wp_die( -1, 403 );
+		}
+
+		update_option( 'wc_cp_conditional_images_retirement_notice_dismissed', 'yes', false );
+		wp_die();
 	}
 
 	/**
